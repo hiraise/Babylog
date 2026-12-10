@@ -11,7 +11,7 @@
    specification. Android paths are relative to `app/src/main/java/com/hiraise/babylog/`
    unless given as repository paths; their tests live under the corresponding `app/src/test/` tree.
 3. Work sequentially in the main checkout. Confirm `git status` is clean, then create the branch:
-   `git fetch && git switch -c ios/<id> origin/release/v1.11`.
+   `git fetch && git switch -c ios/<id> origin/release/v1.14.0`.
    Never discard or overwrite another task's uncommitted changes. Do not create worktrees.
 4. Port file by file: **one Swift file per Kotlin file, same base name, mirrored folder**
    (`feature/notes/NotesContent.kt` → `ios/BabyLog/Feature/Notes/NotesContent.swift`). Port the
@@ -20,8 +20,8 @@
    and document why. If user-visible behaviour or data changes, stop and ask the owner about an ADR.
 6. Done when `scripts/dev.sh ios` and `scripts/dev.sh rules` pass, the owner approved the build on
    the simulator (`scripts/dev.sh ios-run`, shown in Device Hub on the pinned Xcode), and the PR is green.
-   Use the `pr` skill; open the PR with `--base release/v1.11` only after owner approval.
-7. The whole port ships in release 1.11. Branch from the release branch, not `main`. After approval
+   Use the `pr` skill; open the PR with `--base release/v1.14.0` only after owner approval.
+7. The current session ships in release 1.14.0. Branch from the release branch, not `main`. After approval
    and green CI, merge into the release branch only through the `release` skill, section «Пока PR открыт»,
    when the owner asks.
 8. Do not launch subagents for routine exploration: the session specification is the file map.
