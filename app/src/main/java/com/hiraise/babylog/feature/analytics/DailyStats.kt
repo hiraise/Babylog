@@ -41,6 +41,8 @@ data class DayStats(
      */
     val breastMillis: Long?,
     val sleepMillis: Long,
+    /** Прошедшее время суток без записанного сна; null — сна не записано, бодрствование неизвестно. */
+    val awakeMillis: Long?,
     /**
      * Часть [sleepMillis] ночью (ADR-0036): с 0:00 до 7:00 и с 19:00 до полуночи этих суток ([splitByNight]).
      * Ночь и день вместе — сон суток из сводки.
@@ -170,6 +172,8 @@ fun dailyStats(events: List<BabyEvent>, from: LocalDate, to: LocalDate, now: Lon
         }
     }
     return days.map { (date, day) ->
+        val observedEnd = if (date < today) startOf(date.plusDays(1)) else now
+        val awakeMillis = (observedEnd - startOf(date) - day.sleepMillis).takeIf { day.sleepMillis > 0 && it >= 0 }
         DayStats(
             date = date,
             tracked = day.tracked,
@@ -179,6 +183,7 @@ fun dailyStats(events: List<BabyEvent>, from: LocalDate, to: LocalDate, now: Lon
             bottleMl = day.bottleMl,
             breastMillis = day.breastMillis.takeUnless { day.breastUnknown },
             sleepMillis = day.sleepMillis,
+            awakeMillis = awakeMillis,
             nightSleepMillis = day.nightSleepMillis,
             longestSleepMillis = day.longestSleepMillis,
             diapers = day.diapers.toMap(),

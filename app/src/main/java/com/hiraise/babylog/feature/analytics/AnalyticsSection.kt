@@ -8,6 +8,7 @@ enum class AnalyticsSection(val title: String) {
     RHYTHM("Ритм дня"),
     FEEDINGS("Кормления"),
     SLEEP("Сон"),
+    AWAKE("Бодрствование"),
     DIAPERS("Подгузники"),
     CRYING("Плач"),
     WEIGHT("Вес"),
@@ -19,7 +20,7 @@ enum class AnalyticsSection(val title: String) {
     /** На экране раздела есть выбор периода: у ритма всегда последняя неделя, у веса и роста — всё время. */
     val usesPeriod: Boolean
         get() = when (this) {
-            FEEDINGS, SLEEP, DIAPERS, CRYING, MEDICINES, TAGS -> true
+            FEEDINGS, SLEEP, AWAKE, DIAPERS, CRYING, MEDICINES, TAGS -> true
             RHYTHM, WEIGHT, HEIGHT -> false
         }
 }
@@ -29,6 +30,7 @@ internal val Metric.section: AnalyticsSection
     get() = when (this) {
         Metric.FEEDINGS, Metric.BOTTLES -> AnalyticsSection.FEEDINGS
         Metric.SLEEP -> AnalyticsSection.SLEEP
+        Metric.AWAKE -> AnalyticsSection.AWAKE
         Metric.DIAPERS -> AnalyticsSection.DIAPERS
         Metric.CRYING -> AnalyticsSection.CRYING
     }

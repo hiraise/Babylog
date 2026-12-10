@@ -27,13 +27,15 @@ enum class Metric(val title: String) {
     FEEDINGS("Кормления"),
     BOTTLES("Бутылочка"),
     SLEEP("Сон"),
+    /** Прошедшее время суток без записанного сна; в средние входят только сутки со сном. */
+    AWAKE("Бодрствование"),
     DIAPERS("Подгузники"),
     /** Плач (ADR-0030): минуты в сутки; карточка есть, только если плач записывали. */
     CRYING("Плач"),
 }
 
 /** Ряд графика; цвет ряда UI берёт из темы (`ChartColors`), а не из модели. Сон — ночной и дневной (ADR-0036). */
-enum class Series { FEEDING, NIGHT_SLEEP, DAY_SLEEP, DIAPER_WET, DIAPER_MIXED, DIAPER_DIRTY, CRYING }
+enum class Series { FEEDING, NIGHT_SLEEP, DAY_SLEEP, AWAKE, DIAPER_WET, DIAPER_MIXED, DIAPER_DIRTY, CRYING }
 
 /**
  * Столбик графика: части снизу вверх. [partial] — сутки или неделя ещё идут; [date] — день,
@@ -91,8 +93,11 @@ private val DIAPER_SERIES = listOf(
  */
 private class Bucket(val days: List<DayStats>, val label: String, val partial: Boolean, val date: LocalDate?, val name: String, val ill: Boolean)
 
+/** Для бодрствования нужны записи сна: день только с кормлением не значит «24 часа без сна». */
+private fun Metric.includes(day: DayStats): Boolean = this != Metric.AWAKE || day.awakeMillis != null
+
 /** По столбику на сутки периода [days]; сутки без записей — пустой столбик. */
-private fun dayBuckets(days: List<DayStats>, period: AnalyticsPeriod): List<Bucket> {
+private fun dayBuckets(days: List<DayStats>, period: AnalyticsPeriod, metric: Metric): List<Bucket> {
     var monthShown = false
     return days.map { day ->
         val label = when (period) {
@@ -108,7 +113,7 @@ private fun dayBuckets(days: List<DayStats>, period: AnalyticsPeriod): List<Buck
             }
         }
         Bucket(
-            days = listOf(day).filter { it.tracked },
+            days = listOf(day).filter { it.tracked && metric.includes(it) },
             label = label,
             partial = !day.complete,
             date = day.date,
@@ -119,14 +124,14 @@ private fun dayBuckets(days: List<DayStats>, period: AnalyticsPeriod): List<Buck
 }
 
 /** Недели с понедельника: среднее за полные сутки с записями; текущая неделя — [Bucket.partial]. */
-private fun weekBuckets(days: List<DayStats>): List<Bucket> {
+private fun weekBuckets(days: List<DayStats>, metric: Metric): List<Bucket> {
     var previousMonth = -1
     return days.chunked(7).map { week ->
         val start = week.first().date
         val label = if (start.monthValue != previousMonth) start.format(MONTH) else ""
         previousMonth = start.monthValue
         Bucket(
-            days = week.filter { it.countable },
+            days = week.filter { it.countable && metric.includes(it) },
             label = label,
             partial = week.size < 7 || !week.last().complete,
             date = null,
@@ -145,6 +150,7 @@ private fun parts(metric: Metric, days: List<DayStats>): List<Pair<Series, Float
         Metric.BOTTLES -> listOf(Series.FEEDING to avg { it.bottleMl })
         // Ночь внизу столбика, день сверху: ночной сон — основа суток
         Metric.SLEEP -> listOf(Series.NIGHT_SLEEP to avg { it.nightSleepMillis } / HOUR, Series.DAY_SLEEP to avg { it.daySleepMillis } / HOUR)
+        Metric.AWAKE -> listOf(Series.AWAKE to avg { it.awakeMillis ?: 0 } / HOUR)
         Metric.DIAPERS -> DIAPER_SERIES.map { (kind, series) -> series to avg { it.diapers[kind] ?: 0 } }
         Metric.CRYING -> listOf(Series.CRYING to avg { it.cryingMillis } / MINUTE)
     }
@@ -157,7 +163,7 @@ private fun total(metric: Metric, days: List<DayStats>): Float? =
 internal fun formatValue(metric: Metric, value: Float): String = when (metric) {
     Metric.FEEDINGS, Metric.DIAPERS -> "%.1f".format(RU, value)
     Metric.BOTTLES -> "${(value / 5).roundToInt() * 5} мл"
-    Metric.SLEEP -> formatDuration((value * HOUR).roundToLong())
+    Metric.SLEEP, Metric.AWAKE -> formatDuration((value * HOUR).roundToLong())
     // Ноль — «0 мин», а не «меньше минуты»: плача в эти сутки не было
     Metric.CRYING -> if (value <= 0f) "0 мин" else formatDuration((value * MINUTE).roundToLong())
 }
@@ -170,7 +176,7 @@ private fun formatChange(metric: Metric, change: Float): String {
             if (abs(change) < 0.05f) "без изменений" else sign + "%.1f".format(RU, abs(change))
         Metric.BOTTLES ->
             if (abs(change) < 5f) "без изменений" else "$sign${(abs(change) / 5).roundToInt() * 5} мл"
-        Metric.SLEEP ->
+        Metric.SLEEP, Metric.AWAKE ->
             if (abs(change) * HOUR < 60_000) "без изменений" else sign + formatDuration((abs(change) * HOUR).roundToLong())
         Metric.CRYING ->
             if (abs(change) < 1f) "без изменений" else sign + formatDuration((abs(change) * MINUTE).roundToLong())
@@ -181,13 +187,13 @@ private fun formatChange(metric: Metric, change: Float): String {
 private fun scaleTop(metric: Metric, max: Float): Int = when (metric) {
     Metric.FEEDINGS, Metric.DIAPERS -> maxOf(2, ceil(max / 2).toInt() * 2)
     Metric.BOTTLES -> maxOf(100, ceil(max / 100).toInt() * 100)
-    Metric.SLEEP -> maxOf(4, ceil(max / 4).toInt() * 4)
+    Metric.SLEEP, Metric.AWAKE -> maxOf(4, ceil(max / 4).toInt() * 4)
     // Плач — в минутах: верх шкалы кратен получасу
     Metric.CRYING -> maxOf(30, ceil(max / 30).toInt() * 30)
 }
 
 private fun axisLabel(metric: Metric, value: Int): String = when (metric) {
-    Metric.SLEEP -> "$value ч"
+    Metric.SLEEP, Metric.AWAKE -> "$value ч"
     Metric.CRYING -> formatDuration(value * MINUTE.toLong())
     Metric.FEEDINGS, Metric.BOTTLES, Metric.DIAPERS -> value.toString()
 }
@@ -198,12 +204,12 @@ private fun axisLabel(metric: Metric, value: Int): String = when (metric) {
  */
 internal fun metricModel(metric: Metric, period: AnalyticsPeriod, days: List<DayStats>, previous: List<DayStats>, sex: Sex?): MetricModel {
     val byWeeks = period == AnalyticsPeriod.ALL
-    val buckets = if (byWeeks) weekBuckets(days) else dayBuckets(days, period)
+    val buckets = if (byWeeks) weekBuckets(days, metric) else dayBuckets(days, period, metric)
     val columns = buckets.map { bucket ->
         ChartColumn(parts(metric, bucket.days), bucket.label, bucket.partial, bucket.date, caption(metric, bucket, byWeeks, sex), bucket.ill)
     }
     val top = scaleTop(metric, columns.maxOfOrNull { column -> column.parts.sumOf { it.second.toDouble() }.toFloat() } ?: 0f)
-    val countable = days.filter { it.countable }
+    val countable = days.filter { it.countable && metric.includes(it) }
 
     val value: Float?
     val delta: String?
@@ -221,7 +227,7 @@ internal fun metricModel(metric: Metric, period: AnalyticsPeriod, days: List<Day
     } else {
         legendDays = countable
         value = total(metric, countable)
-        val before = previous.filter { it.countable }
+        val before = previous.filter { it.countable && metric.includes(it) }
         val previousValue = total(metric, before)
         delta = if (value != null && previousValue != null && before.size >= MIN_DAYS_TO_COMPARE) {
             formatChange(metric, value - previousValue) + if (period == AnalyticsPeriod.WEEK) " к прошлой неделе" else " к прошлым 30 дням"
@@ -235,7 +241,11 @@ internal fun metricModel(metric: Metric, period: AnalyticsPeriod, days: List<Day
     return MetricModel(
         metric = metric,
         value = value?.let { formatValue(metric, it) } ?: "—",
-        unit = if (value == null) "нет полных суток с записями" else "в сутки",
+        unit = when {
+            value != null -> "в сутки"
+            metric == Metric.AWAKE -> "нет полных суток со сном"
+            else -> "нет полных суток с записями"
+        },
         delta = delta,
         note = note,
         legend = when {
@@ -268,6 +278,7 @@ private fun periodNote(metric: Metric, countable: List<DayStats>, all: List<DayS
         typicalInterval(countable.flatMap { it.sleepStarts }),
         all.maxOfOrNull { it.longestSleepMillis }?.takeIf { it > 0 }?.let { "самый долгий сон — ${formatDuration(it)}" },
     ).joinToString(" · ").ifEmpty { null }
+    Metric.AWAKE -> "сутки минус записанный сон".takeIf { countable.isNotEmpty() }
     Metric.DIAPERS -> null
     Metric.CRYING -> listOfNotNull(
         countable.takeIf { it.isNotEmpty() }?.let { "%.1f".format(RU, it.map { day -> day.cryings }.average()) + " раза в сутки" },
@@ -314,7 +325,10 @@ private fun caption(metric: Metric, bucket: Bucket, byWeeks: Boolean, sex: Sex?)
         byWeeks -> " · были дни болезни"
         else -> " · " + bySex(sex, "болел", "болела")
     }
-    if (bucket.days.isEmpty()) return "${bucket.name}: записей нет$suffix"
+    if (bucket.days.isEmpty()) {
+        val empty = if (metric == Metric.AWAKE) "нет записей сна" else "записей нет"
+        return "${bucket.name}: $empty$suffix"
+    }
     if (byWeeks) {
         val average = total(metric, bucket.days) ?: 0f
         val split = if (metric == Metric.SLEEP) {
@@ -335,6 +349,7 @@ private fun caption(metric: Metric, bucket: Bucket, byWeeks: Boolean, sex: Sex?)
         Metric.SLEEP -> "сон ${formatDuration(day.sleepMillis)}${day.sleepSplit()}" +
             (day.sleeps.takeIf { it > 0 }?.let { ", $it ${plural(it, "раз", "раза", "раз")}" } ?: "") +
             (day.longestSleepMillis.takeIf { it > 0 }?.let { ", самый долгий ${formatDuration(it)}" } ?: "")
+        Metric.AWAKE -> "бодрствование ${formatDuration(day.awakeMillis ?: 0)}"
         // Плач через полночь: минуты есть в обоих сутках, а раз — только в тех, где он начался
         Metric.CRYING -> when {
             day.cryings == 0 && day.cryingMillis == 0L -> "плача нет"
