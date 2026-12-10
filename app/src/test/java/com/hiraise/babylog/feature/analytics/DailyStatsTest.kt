@@ -58,6 +58,9 @@ class DailyStatsTest {
         val (before, after) = dailyStats(events, yesterday, today, now, zone)
         assertEquals(2 * hour, before.sleepMillis)
         assertEquals(6 * hour, after.sleepMillis)
+        // Бодрствование — прошедшие сутки без сна: полные вчера и время до 11:20 сегодня
+        assertEquals(22 * hour, before.awakeMillis)
+        assertEquals(5 * hour + 20 * minute, after.awakeMillis)
         // Самый долгий сон — у суток, где он начался
         assertEquals(8 * hour, before.longestSleepMillis)
         assertEquals(0L, after.longestSleepMillis)

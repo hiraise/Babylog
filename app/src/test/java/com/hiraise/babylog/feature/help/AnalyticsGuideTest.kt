@@ -30,6 +30,7 @@ class AnalyticsGuideTest {
         guide.show()
         guide.tap("Аналитика")
         guide.next()
+        guide.next()
         guide.tapTile("Сон")
         guide.next()
         guide.tapIcon("Назад к обзору")
