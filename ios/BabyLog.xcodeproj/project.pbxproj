@@ -520,7 +520,7 @@
             repositoryURL = "https://github.com/groue/GRDB.swift.git";
             requirement = {
                 kind = upToNextMajorVersion;
-                minimumVersion = 7.0.0;
+                minimumVersion = 7.12.1;
             };
         };
         000000000000000000000033 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
