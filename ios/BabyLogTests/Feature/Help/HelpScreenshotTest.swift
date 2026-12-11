@@ -69,6 +69,8 @@ struct HelpScreenshotTest {
         controller.overrideUserInterfaceStyle = dark ? .dark : .light
         controller.view.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
         controller.view.layoutIfNeeded()
-        assertSnapshot(of: controller, as: .image, named: name)
+        withSnapshotRecording {
+            assertSnapshot(of: controller, as: .image, named: name)
+        }
     }
 }

@@ -28,6 +28,8 @@ enum Metric: CaseIterable, Hashable, Sendable {
     case feedings
     case bottles
     case sleep
+    /** Прошедшее время суток без записанного сна; в средние входят только сутки со сном. */
+    case awake
     case diapers
     /** Плач (ADR-0030): минуты в сутки; карточка есть, только если плач записывали. */
     case crying
@@ -37,6 +39,7 @@ enum Metric: CaseIterable, Hashable, Sendable {
         case .feedings: "Кормления"
         case .bottles: "Бутылочка"
         case .sleep: "Сон"
+        case .awake: "Бодрствование"
         case .diapers: "Подгузники"
         case .crying: "Плач"
         }
@@ -48,6 +51,7 @@ enum Series: Hashable, Sendable {
     case feeding
     case nightSleep
     case daySleep
+    case awake
     case diaperWet
     case diaperMixed
     case diaperDirty
@@ -143,8 +147,13 @@ private func mondayWeekday(_ date: Date, timeZone: TimeZone) -> Int {
     (metricsCalendar(timeZone).component(.weekday, from: date) + 5) % 7 + 1
 }
 
+/** Для бодрствования нужны записи сна: день только с кормлением не значит «24 часа без сна». */
+private func metricIncludes(_ metric: Metric, day: DayStats) -> Bool {
+    metric != .awake || day.awakeMillis != nil
+}
+
 /** По столбику на сутки периода `days`; сутки без записей — пустой столбик. */
-private func dayBuckets(_ days: [DayStats], period: AnalyticsPeriod, timeZone: TimeZone) -> [Bucket] {
+private func dayBuckets(_ days: [DayStats], period: AnalyticsPeriod, metric: Metric, timeZone: TimeZone) -> [Bucket] {
     var monthShown = false
     let calendar = metricsCalendar(timeZone)
     return days.map { day in
@@ -160,7 +169,7 @@ private func dayBuckets(_ days: [DayStats], period: AnalyticsPeriod, timeZone: T
             label = String(calendar.component(.day, from: day.date))
         }
         return Bucket(
-            days: day.tracked ? [day] : [],
+            days: day.tracked && metricIncludes(metric, day: day) ? [day] : [],
             label: label,
             partial: !day.complete,
             date: day.date,
@@ -171,7 +180,7 @@ private func dayBuckets(_ days: [DayStats], period: AnalyticsPeriod, timeZone: T
 }
 
 /** Недели с понедельника: среднее за полные сутки с записями; текущая неделя — `Bucket.partial`. */
-private func weekBuckets(_ days: [DayStats], timeZone: TimeZone) -> [Bucket] {
+private func weekBuckets(_ days: [DayStats], metric: Metric, timeZone: TimeZone) -> [Bucket] {
     var previousMonth = -1
     let calendar = metricsCalendar(timeZone)
     return days.chunked(into: 7).map { week in
@@ -180,7 +189,7 @@ private func weekBuckets(_ days: [DayStats], timeZone: TimeZone) -> [Bucket] {
         let label = month != previousMonth ? metricsFormatter("LLL", timeZone: timeZone).string(from: start) : ""
         previousMonth = month
         return Bucket(
-            days: week.filter(\.countable),
+            days: week.filter { $0.countable && metricIncludes(metric, day: $0) },
             label: label,
             partial: week.count < 7 || !week.last!.complete,
             date: nil,
@@ -223,6 +232,8 @@ private func parts(_ metric: Metric, days: [DayStats]) -> [(series: Series, valu
             (.nightSleep, avg { Float($0.nightSleepMillis) } / hourValue),
             (.daySleep, avg { Float($0.daySleepMillis) } / hourValue),
         ]
+    case .awake:
+        return [(.awake, avg { Float($0.awakeMillis ?? 0) } / hourValue)]
     case .diapers:
         return diaperSeries.map { kind, series in
             (series, avg { Float($0.diapers[kind] ?? 0) })
@@ -245,7 +256,7 @@ func formatValue(_ metric: Metric, value: Float) -> String {
         return String(format: "%.1f", locale: RU, Double(value))
     case .bottles:
         return "\(roundedInt(value / 5) * 5) мл"
-    case .sleep:
+    case .sleep, .awake:
         return formatDuration(roundedMillis(value * hourValue))
     case .crying:
         // Ноль — «0 мин», а не «меньше минуты»: плача в эти сутки не было.
@@ -261,7 +272,7 @@ private func formatChange(_ metric: Metric, change: Float) -> String {
         return abs(change) < 0.05 ? "без изменений" : sign + String(format: "%.1f", locale: RU, Double(abs(change)))
     case .bottles:
         return abs(change) < 5 ? "без изменений" : "\(sign)\(roundedInt(abs(change) / 5) * 5) мл"
-    case .sleep:
+    case .sleep, .awake:
         return abs(change) * hourValue < 60_000
             ? "без изменений"
             : sign + formatDuration(roundedMillis(abs(change) * hourValue))
@@ -277,7 +288,7 @@ private func scaleTop(_ metric: Metric, max: Float) -> Int {
         return Swift.max(2, Int(ceil(max / 2)) * 2)
     case .bottles:
         return Swift.max(100, Int(ceil(max / 100)) * 100)
-    case .sleep:
+    case .sleep, .awake:
         return Swift.max(4, Int(ceil(max / 4)) * 4)
     case .crying:
         // Плач — в минутах: верх шкалы кратен получасу.
@@ -287,7 +298,7 @@ private func scaleTop(_ metric: Metric, max: Float) -> Int {
 
 private func axisLabel(_ metric: Metric, value: Int) -> String {
     switch metric {
-    case .sleep: "\(value) ч"
+    case .sleep, .awake: "\(value) ч"
     case .crying: formatDuration(Int64(value) * 60_000)
     case .feedings, .bottles, .diapers: String(value)
     }
@@ -299,7 +310,9 @@ private func axisLabel(_ metric: Metric, value: Int) -> String {
  */
 func metricModel(metric: Metric, period: AnalyticsPeriod, days: [DayStats], previous: [DayStats], sex: Sex?, timeZone: TimeZone) -> MetricModel {
     let byWeeks = period == .all
-    let buckets = byWeeks ? weekBuckets(days, timeZone: timeZone) : dayBuckets(days, period: period, timeZone: timeZone)
+    let buckets = byWeeks
+        ? weekBuckets(days, metric: metric, timeZone: timeZone)
+        : dayBuckets(days, period: period, metric: metric, timeZone: timeZone)
     let columns = buckets.map { bucket in
         ChartColumn(
             parts: parts(metric, days: bucket.days),
@@ -314,7 +327,7 @@ func metricModel(metric: Metric, period: AnalyticsPeriod, days: [DayStats], prev
         Float(column.parts.reduce(0.0) { $0 + Double($1.value) })
     }.max() ?? 0
     let top = scaleTop(metric, max: largest)
-    let countable = days.filter(\.countable)
+    let countable = days.filter { $0.countable && metricIncludes(metric, day: $0) }
 
     let value: Float?
     let delta: String?
@@ -337,7 +350,7 @@ func metricModel(metric: Metric, period: AnalyticsPeriod, days: [DayStats], prev
     } else {
         legendDays = countable
         value = total(metric, days: countable)
-        let before = previous.filter(\.countable)
+        let before = previous.filter { $0.countable && metricIncludes(metric, day: $0) }
         let previousValue = total(metric, days: before)
         if let value, let previousValue, before.count >= minDaysToCompare {
             let suffix = period == .week ? " к прошлой неделе" : " к прошлым 30 дням"
@@ -376,7 +389,7 @@ func metricModel(metric: Metric, period: AnalyticsPeriod, days: [DayStats], prev
     return MetricModel(
         metric: metric,
         value: value.map { formatValue(metric, value: $0) } ?? "—",
-        unit: value == nil ? "нет полных суток с записями" : "в сутки",
+        unit: value != nil ? "в сутки" : metric == .awake ? "нет полных суток со сном" : "нет полных суток с записями",
         delta: delta,
         note: note?.isEmpty == true ? nil : note,
         legend: legend,
@@ -407,6 +420,8 @@ private func periodNote(metric: Metric, countable: [DayStats], all: [DayStats]) 
             notes.append("самый долгий сон — \(formatDuration(longest))")
         }
         result = notes.joined(separator: " · ")
+    case .awake:
+        result = countable.isEmpty ? "" : "сутки минус записанный сон"
     case .diapers:
         result = ""
     case .crying:
@@ -448,7 +463,9 @@ private func caption(metric: Metric, bucket: Bucket, byWeeks: Bool, sex: Sex?, t
     var suffix = ""
     if bucket.partial { suffix += byWeeks ? " (неделя идёт)" : " (день идёт)" }
     if bucket.ill { suffix += byWeeks ? " · были дни болезни" : " · " + bySex(sex, masculine: "болел", feminine: "болела") }
-    guard !bucket.days.isEmpty else { return "\(bucket.name): записей нет\(suffix)" }
+    guard !bucket.days.isEmpty else {
+        return "\(bucket.name): \(metric == .awake ? "нет записей сна" : "записей нет")\(suffix)"
+    }
     if byWeeks {
         let average = total(metric, days: bucket.days) ?? 0
         let split = metric == .sleep
@@ -475,6 +492,8 @@ private func caption(metric: Metric, bucket: Bucket, byWeeks: Bool, sex: Sex?, t
         text = "сон \(formatDuration(day.sleepMillis))\(day.sleepSplit())"
             + (day.sleeps > 0 ? ", \(day.sleeps) \(plural(day.sleeps, one: "раз", few: "раза", many: "раз"))" : "")
             + (day.longestSleepMillis > 0 ? ", самый долгий \(formatDuration(day.longestSleepMillis))" : "")
+    case .awake:
+        text = "бодрствование \(formatDuration(day.awakeMillis ?? 0))"
     case .crying:
         // Плач через полночь: минуты есть в обоих сутках, а раз — только в тех, где он начался.
         if day.cryings == 0 && day.cryingMillis == 0 {

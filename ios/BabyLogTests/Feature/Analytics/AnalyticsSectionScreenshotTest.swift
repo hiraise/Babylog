@@ -2,13 +2,14 @@ import Foundation
 import Testing
 @testable import BabyLog
 
-/** Экраны разделов «Аналитики»: кормления, сон, вес, плач и метки (ADR-0029). */
+/** Экраны разделов «Аналитики»: кормления, сон, бодрствование, вес, плач и метки (ADR-0029). */
 @MainActor
 @Suite(.serialized)
 struct AnalyticsSectionScreenshotTest {
     @Test(arguments: [
         (section: AnalyticsSection.feedings, name: "analytics_feedings"),
         (section: .sleep, name: "analytics_sleep"),
+        (section: .awake, name: "analytics_awake"),
         (section: .weight, name: "analytics_weight"),
         (section: .crying, name: "analytics_crying"),
         (section: .tags, name: "analytics_tags"),

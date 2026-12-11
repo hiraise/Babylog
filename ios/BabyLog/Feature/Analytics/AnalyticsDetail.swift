@@ -44,7 +44,7 @@ struct AnalyticsDetail: View {
             } else {
                 HintCard(text: "За последнюю неделю записей сна, кормлений и подгузников нет")
             }
-        case .feedings, .sleep, .diapers, .crying:
+        case .feedings, .sleep, .awake, .diapers, .crying:
             let metrics = model.metrics.filter { $0.metric.section == section }
             if metrics.isEmpty {
                 HintCard(text: "Записей пока нет")

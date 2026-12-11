@@ -3,6 +3,8 @@
 [![CI](https://github.com/hiraise/Babylog/actions/workflows/ci.yml/badge.svg)](https://github.com/hiraise/Babylog/actions/workflows/ci.yml)
 [![Релиз](https://img.shields.io/github/v/release/hiraise/Babylog?label=APK)](https://github.com/hiraise/Babylog/releases/latest)
 [![Лицензия: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](#лицензия)
+[![App Store](https://img.shields.io/badge/App_Store-0D96F6?logo=apple&logoColor=white)](https://apps.apple.com/kz/app/%D0%B4%D0%BD%D0%B5%D0%B2%D0%BD%D0%B8%D0%BA-%D0%BC%D0%B0%D0%BB%D1%8B%D1%88%D0%B0-babylog/id6832599156)
+[![Google Play](https://img.shields.io/badge/Google_Play-414141?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.hiraise.babylog)
 
 **Открытый дневник режима малыша для Android и iPhone.** Сон, кормления, подгузники, плач, здоровье,
 рост и вес — одной рукой, пока ребёнок на руках. Записи хранятся только на телефоне:

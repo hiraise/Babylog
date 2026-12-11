@@ -93,6 +93,7 @@ private let chartSeries = [
     Series(name: "weight", path: \.weight), Series(name: "height", path: \.height),
     Series(name: "crying", path: \.crying), Series(name: "milestone", path: \.milestone),
     Series(name: "milestoneOther", path: \.milestoneOther), Series(name: "temperature", path: \.temperature),
+    Series(name: "awake", path: \.awake),
 ]
 private let chartNeighbors = [(0, 2), (0, 1), (1, 2), (1, 8), (0, 8), (2, 8), (3, 4), (4, 5), (9, 10)]
 
