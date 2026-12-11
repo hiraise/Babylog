@@ -8,6 +8,8 @@ import SwiftUI
 struct ChartColors {
     let sleep: Color
     let daySleep: Color
+    /** Бодрствование — янтарный, на своём графике не соседствует с другими рядами. */
+    let awake: Color
     let feeding: Color
     let diaperWet: Color
     let diaperMixed: Color
@@ -23,6 +25,7 @@ struct ChartColors {
 let LightChartColors = ChartColors(
     sleep: Color.argb(0xFF6250D6),
     daySleep: Color.argb(0xFF8D8BCF),
+    awake: Color.argb(0xFFA46A00),
     feeding: Color.argb(0xFF348333),
     diaperWet: Color.argb(0xFF2A78D6),
     diaperMixed: Color.argb(0xFFD55181),
@@ -38,6 +41,7 @@ let LightChartColors = ChartColors(
 let ClassicDarkChartColors = ChartColors(
     sleep: Color.argb(0xFF9085E9),
     daySleep: Color.argb(0xFFC6C3FD),
+    awake: Color.argb(0xFFE3A13B),
     feeding: Color.argb(0xFF3F9E3E),
     diaperWet: Color.argb(0xFF3987E5),
     diaperMixed: Color.argb(0xFFD55181),
@@ -53,6 +57,7 @@ let ClassicDarkChartColors = ChartColors(
 let CalmDarkChartColors = ChartColors(
     sleep: Color.argb(0xFF8387EA),
     daySleep: Color.argb(0xFFC0C6FC),
+    awake: Color.argb(0xFFD9A441),
     feeding: Color.argb(0xFF5FA350),
     diaperWet: Color.argb(0xFF3D99DF),
     diaperMixed: Color.argb(0xFFC0558D),

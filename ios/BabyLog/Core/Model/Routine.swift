@@ -15,17 +15,22 @@ extension Collection where Element == any BabyEvent {
         return sleeps.compactMap(\.end).filter { $0 <= at }.max()
     }
 
-    /** Промежутки бодрствования, начавшиеся в `[from, to)` и не длиннее `maxAwakeMillis`. */
+    /**
+     Обычные промежутки бодрствования целиком в `[from, to)` и не длиннее `maxAwakeMillis`.
+     Окна с плачем не входят: иначе частый плач перед засыпанием делает нормой собственную длительность.
+     */
     func awakeWindows(from: Int64, to: Int64) -> [Int64] {
         let sleeps = compactMap { $0 as? Sleep }
             .compactMap { sleep in sleep.end.map { (sleep.start, $0) } }
             .sorted { $0.0 < $1.0 }
+        let cryings = compactMap { $0 as? Crying }
         guard sleeps.count > 1 else { return [] }
         return (0..<(sleeps.count - 1)).compactMap { index in
             let end = sleeps[index].1
             let nextStart = sleeps[index + 1].0
-            guard end >= from, end < to, nextStart > end, nextStart - end <= maxAwakeMillis else { return nil }
-            return nextStart - end
+            guard end >= from, end < to, nextStart <= to, nextStart > end, nextStart - end <= maxAwakeMillis else { return nil }
+            let hasCrying = cryings.contains { $0.start < nextStart && ($0.end ?? Int64.max) > end }
+            return hasCrying ? nil : nextStart - end
         }
     }
 

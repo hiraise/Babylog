@@ -7,6 +7,7 @@ final class AnalyticsGuideTest: XCTestCase {
         guide.show()
         guide.tap("Аналитика")
         guide.next()
+        guide.next()
         guide.tapTarget("ANALYTICS_SLEEP_TILE")
         guide.next()
         guide.tapIcon("Назад к обзору")

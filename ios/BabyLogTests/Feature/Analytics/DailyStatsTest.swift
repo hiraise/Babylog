@@ -69,6 +69,9 @@ struct DailyStatsTest {
         let stats = dailyStats(events: events, from: yesterday, to: today, now: now, timeZone: zone)
         #expect(stats[0].sleepMillis == 2 * hour)
         #expect(stats[1].sleepMillis == 6 * hour)
+        // Бодрствование — прошедшие сутки без сна: полные вчера и время до 11:20 сегодня.
+        #expect(stats[0].awakeMillis == 22 * hour)
+        #expect(stats[1].awakeMillis == 5 * hour + 20 * minute)
         #expect(stats[0].longestSleepMillis == 8 * hour)
         #expect(stats[1].longestSleepMillis == 0)
     }
@@ -82,6 +85,8 @@ struct DailyStatsTest {
         let stats = dailyStats(events: events, from: previous, to: change, now: at(next, hour: 12, timeZone: berlin), timeZone: berlin)
         #expect(stats[0].sleepMillis == 2 * hour)
         #expect(stats[1].sleepMillis == 5 * hour)
+        // В сутках перевода часов 23 часа, поэтому бодрствование — 18, а не 19 часов.
+        #expect(stats[1].awakeMillis == 18 * hour)
     }
 
     @Test func activeSleepCountsUntilNow() {
@@ -101,6 +106,8 @@ struct DailyStatsTest {
         #expect(stats[0].complete)
         #expect(!stats[1].complete)
         #expect(!stats[1].countable)
+        #expect(stats[0].awakeMillis == nil)
+        #expect(stats[1].awakeMillis == nil)
     }
 
     @Test func breastTimeIsUnknownWhenFeedingHasNoDuration() {

@@ -154,6 +154,32 @@ struct AnalyticsModelTest {
         #expect(sleep.columns[5].caption == "сб, 17 окт.: сон 8 ч (ночью 5 ч, днём 3 ч), 4 раза, самый долгий 5 ч")
     }
 
+    @Test func awakeAveragesFullDaysWithSleepAndLeavesOtherDaysUnknown() {
+        let events: [any BabyEvent] = [
+            Sleep(id: 1, childId: 1, start: at(day(1), hour: 0), end: at(day(1), hour: 10)),
+            fed(id: 2, start: at(day(2), hour: 8)),
+            Sleep(id: 3, childId: 1, start: at(day(3), hour: 0), end: at(day(3), hour: 6)),
+        ]
+
+        let awake = model(events: events).metric(.awake)
+
+        // Сутки со сном 10 ч и 6 ч: бодрствование 14 ч и 18 ч; день только с кормлением не входит.
+        #expect(awake.value == "16 ч")
+        #expect(awake.note == "сутки минус записанный сон")
+        #expect(awake.columns[5].parts.map(\.series) == [.awake])
+        #expect(awake.columns[5].parts.map(\.value) == [14])
+        #expect(awake.columns[5].caption == "сб, 17 окт.: бодрствование 14 ч")
+        #expect(awake.columns[4].caption == "пт, 16 окт.: нет записей сна")
+    }
+
+    @Test func awakeDoesNotTurnDayWithoutSleepIntoTwentyFourHours() {
+        let awake = model(events: [fed(id: 1, start: at(day(1), hour: 8))]).metric(.awake)
+        #expect(awake.value == "—")
+        #expect(awake.unit == "нет полных суток со сном")
+        #expect(awake.note == nil)
+        #expect(awake.columns.allSatisfy { $0.parts.isEmpty })
+    }
+
     @Test func sleepScaleIsRoundedToWholeFourHours() {
         let sleep = model(events: [Sleep(id: 1, childId: 1, start: at(day(1), hour: 0), end: at(day(1), hour: 13))]).metric(.sleep)
         #expect(sleep.maxLabel == "16 ч")
