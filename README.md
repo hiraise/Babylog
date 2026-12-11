@@ -3,6 +3,8 @@
 [![CI](https://github.com/hiraise/Babylog/actions/workflows/ci.yml/badge.svg)](https://github.com/hiraise/Babylog/actions/workflows/ci.yml)
 [![Релиз](https://img.shields.io/github/v/release/hiraise/Babylog?label=APK)](https://github.com/hiraise/Babylog/releases/latest)
 [![Лицензия: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](#лицензия)
+[![App Store](https://img.shields.io/badge/App_Store-0D96F6?logo=apple&logoColor=white)](https://apps.apple.com/kz/app/%D0%B4%D0%BD%D0%B5%D0%B2%D0%BD%D0%B8%D0%BA-%D0%BC%D0%B0%D0%BB%D1%8B%D1%88%D0%B0-babylog/id6832599156)
+[![Google Play](https://img.shields.io/badge/Google_Play-414141?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.hiraise.babylog)
 
 **Открытый дневник режима малыша для Android и iPhone.** Сон, кормления, подгузники, плач, здоровье,
 рост и вес — одной рукой, пока ребёнок на руках. Записи хранятся только на телефоне:
@@ -11,7 +13,7 @@
 <p align="center">
   <img src="docs/screenshots/today.png" width="24%" alt="«Сегодня»: идёт таймер сна, плитки кормления, плача и быстрых записей, сводка дня">
   <img src="docs/screenshots/diary.png" width="24%" alt="«Дневник»: сводка дня и записи по времени">
-  <img src="docs/screenshots/analytics.png" width="24%" alt="«Аналитика»: ритм дня и плитки кормлений, сна, подгузников и плача">
+  <img src="docs/screenshots/analytics.png" width="24%" alt="«Аналитика»: ритм дня и плитки кормлений, сна, бодрствования, подгузников и плача">
   <img src="docs/screenshots/help.png" width="24%" alt="Гайд справки на примере дневника: панель шага и обведённая плитка «Сон»">
 </p>
 
@@ -32,8 +34,8 @@
   когда обычно начинается плач и что было перед ним.
 - 🤒 **Болезнь** — температура, лекарства и заметки собираются в одну болезнь по дням,
   а сводку «Для врача» можно отправить.
-- 📈 **Аналитика** — сон ночью и днём, кормления, подгузники, плач, вес и рост за неделю, месяц
-  или всё время; ритм дня по часам. Всё считается на телефоне.
+- 📈 **Аналитика** — сон ночью и днём, суммарное бодрствование, кормления, подгузники, плач, вес
+  и рост за неделю, месяц или всё время; ритм дня по часам. Всё считается на телефоне.
 - 🌱 **Развитие** — советы на каждую неделю жизни и окна навыков по таблицам ВОЗ, у каждого
   совета — источник.
 - 👶 **Несколько детей** — у каждого свои записи, таймеры и сводка; фото и возраст — в шапке.

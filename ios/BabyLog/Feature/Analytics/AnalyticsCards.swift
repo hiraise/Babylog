@@ -14,6 +14,7 @@ extension ChartColors {
         case .feeding: feeding
         case .nightSleep: sleep
         case .daySleep: daySleep
+        case .awake: awake
         case .diaperWet: diaperWet
         case .diaperMixed: diaperMixed
         case .diaperDirty: diaperDirty
@@ -28,6 +29,7 @@ extension Metric {
         case .feedings: "ic_feeding"
         case .bottles: "ic_bottle"
         case .sleep: "ic_sleep"
+        case .awake: "ic_theme_light"
         case .diapers: "ic_diaper"
         case .crying: "ic_crying"
         }

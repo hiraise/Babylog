@@ -47,6 +47,36 @@ struct CryingContextTest {
         #expect(context.diaper == .wet)
     }
 
+    @Test func cryingBetweenSleepsDoesNotBecomeItsOwnUsualAwakeTime() {
+        var events: [any BabyEvent] = []
+        var id: Int64 = 1
+        var start = at(0)
+        for index in 0..<8 {
+            let end = start + 30 * minute
+            events.append(Sleep(id: id, childId: 1, start: start, end: end))
+            id += 1
+            switch index {
+            case 0:
+                start = end + 120 * minute
+            case 1...5:
+                events.append(Crying(id: id, childId: 1, start: end, end: end + 12 * minute))
+                id += 1
+                start = end + 12 * minute
+            case 6:
+                start = end + 180 * minute
+            default:
+                start = end + 4 * 60 * minute
+            }
+        }
+        let crying = Crying(id: 100, childId: 1, start: start, end: start + minute)
+
+        let context = cryingContext(events: events + [crying], crying: crying)
+
+        // Пять окон с плачем по 12 минут раньше вытесняли обычные окна 2 ч и 3 ч из медианы.
+        #expect(context.usualAwakeMillis == 150 * minute)
+        #expect(context.awakeMillis == 4 * 60 * minute)
+    }
+
     @Test func bottleAfterBreastIsLastFeeding() {
         let crying = Crying(id: 10, childId: 1, start: at(16))
         let events: [any BabyEvent] = [

@@ -56,6 +56,7 @@ internal fun ChartColors.of(series: Series): Color = when (series) {
     Series.FEEDING -> feeding
     Series.NIGHT_SLEEP -> sleep
     Series.DAY_SLEEP -> daySleep
+    Series.AWAKE -> awake
     Series.DIAPER_WET -> diaperWet
     Series.DIAPER_MIXED -> diaperMixed
     Series.DIAPER_DIRTY -> diaperDirty
@@ -67,6 +68,7 @@ internal fun Metric.icon(): Int = when (this) {
     Metric.FEEDINGS -> R.drawable.ic_feeding
     Metric.BOTTLES -> R.drawable.ic_bottle
     Metric.SLEEP -> R.drawable.ic_sleep
+    Metric.AWAKE -> R.drawable.ic_theme_light
     Metric.DIAPERS -> R.drawable.ic_diaper
     Metric.CRYING -> R.drawable.ic_crying
 }

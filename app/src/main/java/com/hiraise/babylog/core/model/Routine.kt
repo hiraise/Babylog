@@ -21,13 +21,16 @@ fun List<BabyEvent>.lastSleepEndBefore(at: Long): Long? {
 }
 
 /**
- * Промежутки бодрствования — от конца сна до начала следующего, — начавшиеся в `[from, to)` и не
- * длиннее [MAX_AWAKE_MILLIS]: длиннее — забытая запись сна, а не бодрствование.
+ * Обычные промежутки бодрствования — от конца сна до начала следующего — целиком в `[from, to)` и не
+ * длиннее [MAX_AWAKE_MILLIS]: длиннее — забытая запись сна, а не бодрствование. Окна с плачем не входят:
+ * иначе частый плач перед засыпанием делает нормой собственную длительность.
  */
 fun List<BabyEvent>.awakeWindows(from: Long, to: Long): List<Long> {
     val sleeps = filterIsInstance<Sleep>().mapNotNull { sleep -> sleep.end?.let { sleep.start to it } }.sortedBy { it.first }
+    val cryings = filterIsInstance<Crying>()
     return sleeps.zipWithNext { (_, end), (nextStart, _) -> end to nextStart }
-        .filter { (end, nextStart) -> end in from until to && nextStart > end && nextStart - end <= MAX_AWAKE_MILLIS }
+        .filter { (end, nextStart) -> end in from until to && nextStart <= to && nextStart > end && nextStart - end <= MAX_AWAKE_MILLIS }
+        .filterNot { (end, nextStart) -> cryings.any { it.start < nextStart && (it.end ?: Long.MAX_VALUE) > end } }
         .map { (end, nextStart) -> nextStart - end }
 }
 

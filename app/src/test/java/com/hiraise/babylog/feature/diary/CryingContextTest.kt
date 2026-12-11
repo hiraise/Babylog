@@ -1,5 +1,6 @@
 package com.hiraise.babylog.feature.diary
 
+import com.hiraise.babylog.core.model.BabyEvent
 import com.hiraise.babylog.core.model.Bottle
 import com.hiraise.babylog.core.model.Breast
 import com.hiraise.babylog.core.model.Crying
@@ -48,6 +49,33 @@ class CryingContextTest {
         assertFalse(context.feedingByBottle)
         assertEquals(60 * minute, context.sinceDiaperMillis)
         assertEquals(DiaperKind.WET, context.diaper)
+    }
+
+    @Test
+    fun `crying between sleeps does not become its own usual awake time`() {
+        val events = mutableListOf<BabyEvent>()
+        var id = 1L
+        var start = at(0)
+        repeat(8) { index ->
+            val end = start + 30 * minute
+            events += Sleep(id++, 1, start, end = end)
+            when (index) {
+                0 -> start = end + 120 * minute
+                in 1..5 -> {
+                    events += Crying(id++, 1, end, end = end + 12 * minute)
+                    start = end + 12 * minute
+                }
+                6 -> start = end + 180 * minute
+                7 -> start = end + 4 * 60 * minute
+            }
+        }
+        val crying = Crying(100, 1, start, end = start + minute)
+
+        val context = cryingContext(events + crying, crying)
+
+        // Пять окон с плачем по 12 минут раньше вытесняли обычные окна 2 ч и 3 ч из медианы
+        assertEquals(150 * minute, context.usualAwakeMillis)
+        assertEquals(4 * 60 * minute, context.awakeMillis)
     }
 
     @Test

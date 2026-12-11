@@ -23,6 +23,8 @@ struct DayStats: Sendable {
      */
     var breastMillis: Int64?
     var sleepMillis: Int64
+    /** Прошедшее время суток без записанного сна; nil — сна не записано, бодрствование неизвестно. */
+    var awakeMillis: Int64?
     /**
      Часть `sleepMillis` ночью (ADR-0036): с 0:00 до 7:00 и с 19:00 до полуночи этих суток (`splitByNight`).
      Ночь и день вместе — сон суток из сводки.
@@ -176,6 +178,8 @@ func dailyStats(events: [any BabyEvent], from: Date, to: Date, now: Int64, timeZ
 
     return dates.map { date in
         let day = days[date]!
+        let observedEnd = date < today ? startOf(calendar.date(byAdding: .day, value: 1, to: date)!) : now
+        let awake = observedEnd - startOf(date) - day.sleepMillis
         return DayStats(
             date: date,
             tracked: day.tracked,
@@ -185,6 +189,7 @@ func dailyStats(events: [any BabyEvent], from: Date, to: Date, now: Int64, timeZ
             bottleMl: day.bottleMl,
             breastMillis: day.breastUnknown ? nil : day.breastMillis,
             sleepMillis: day.sleepMillis,
+            awakeMillis: day.sleepMillis > 0 && awake >= 0 ? awake : nil,
             nightSleepMillis: day.nightSleepMillis,
             longestSleepMillis: day.longestSleepMillis,
             diapers: day.diapers,

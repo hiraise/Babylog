@@ -71,7 +71,7 @@ internal fun AnalyticsDetail(
                     item(key = "rhythm") { RhythmCard(rhythm, onOpenDay) }
                 }
             }
-            AnalyticsSection.FEEDINGS, AnalyticsSection.SLEEP, AnalyticsSection.DIAPERS, AnalyticsSection.CRYING -> {
+            AnalyticsSection.FEEDINGS, AnalyticsSection.SLEEP, AnalyticsSection.AWAKE, AnalyticsSection.DIAPERS, AnalyticsSection.CRYING -> {
                 val metrics = model.metrics.filter { it.metric.section == section }
                 if (metrics.isEmpty()) {
                     item(key = "none") { HintCard("Записей пока нет") }

@@ -14,6 +14,16 @@ struct AnalyticsTabTest {
         #expect(model.section == nil)
     }
 
+    @Test func awakeTileOpensDailyTotal() {
+        let model = AnalyticsContentModel()
+        #expect(Metric.awake.section == .awake)
+        model.open(.awake)
+        #expect(model.section == .awake)
+        #expect(model.section?.usesPeriod == true)
+        model.back()
+        #expect(model.section == nil)
+    }
+
     @Test func bottlesLiveInsideFeedings() {
         #expect(Metric.bottles.section == .feedings)
         #expect(AnalyticsSection.weight.usesPeriod == false)

@@ -140,6 +140,33 @@ class AnalyticsModelTest {
     }
 
     @Test
+    fun `awake averages full days with sleep and leaves other days unknown`() {
+        val events = listOf(
+            Sleep(1, 1, at(day(1), 0), end = at(day(1), 10)),
+            fed(2, at(day(2), 8)),
+            Sleep(3, 1, at(day(3), 0), end = at(day(3), 6)),
+        )
+
+        val awake = model(events).metric(Metric.AWAKE)
+
+        // Сутки со сном 10 ч и 6 ч: бодрствование 14 ч и 18 ч; день только с кормлением не входит
+        assertEquals("16 ч", awake.value)
+        assertEquals("сутки минус записанный сон", awake.note)
+        assertEquals(listOf(Series.AWAKE to 14f), awake.columns[5].parts)
+        assertEquals("сб, 17 окт.: бодрствование 14 ч", awake.columns[5].caption)
+        assertEquals("пт, 16 окт.: нет записей сна", awake.columns[4].caption)
+    }
+
+    @Test
+    fun `awake does not turn a day without sleep into twenty four hours`() {
+        val awake = model(listOf(fed(1, at(day(1), 8)))).metric(Metric.AWAKE)
+        assertEquals("—", awake.value)
+        assertEquals("нет полных суток со сном", awake.unit)
+        assertNull(awake.note)
+        assertTrue(awake.columns.all { it.parts.isEmpty() })
+    }
+
+    @Test
     fun `sleep scale is rounded to whole four hours`() {
         val sleep = model(listOf(Sleep(1, 1, at(day(1), 0), end = at(day(1), 13)))).metric(Metric.SLEEP)
         assertEquals("16 ч", sleep.maxLabel)

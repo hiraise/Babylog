@@ -116,7 +116,7 @@ private val RU = Locale.forLanguageTag("ru")
 private typealias ChartSeries = KProperty1<ChartColors, Color>
 
 private val CHART_SERIES: List<ChartSeries> = listOf(
-    ChartColors::sleep, ChartColors::daySleep, ChartColors::feeding, ChartColors::diaperWet, ChartColors::diaperMixed,
+    ChartColors::sleep, ChartColors::daySleep, ChartColors::awake, ChartColors::feeding, ChartColors::diaperWet, ChartColors::diaperMixed,
     ChartColors::diaperDirty, ChartColors::weight, ChartColors::height, ChartColors::crying,
     ChartColors::milestone, ChartColors::milestoneOther, ChartColors::temperature,
 )

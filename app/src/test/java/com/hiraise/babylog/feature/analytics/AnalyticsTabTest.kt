@@ -76,6 +76,14 @@ class AnalyticsTabTest {
     }
 
     @Test
+    fun `awake tile opens its daily total`() {
+        compose.onNodeWithText("Бодрствование").performClick()
+        compose.onNodeWithText("сутки минус записанный сон").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Назад к обзору").performClick()
+        compose.onNodeWithText("Бодрствование").assertIsDisplayed()
+    }
+
+    @Test
     fun `system back closes the section, bottles live inside feedings`() {
         // У бутылочки нет своей плитки: её график — на экране кормлений
         compose.onNodeWithText("Бутылочка").assertDoesNotExist()

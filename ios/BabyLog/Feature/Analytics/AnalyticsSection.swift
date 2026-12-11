@@ -8,6 +8,7 @@ enum AnalyticsSection: String, CaseIterable, Hashable, Sendable {
     case rhythm
     case feedings
     case sleep
+    case awake
     case diapers
     case crying
     case weight
@@ -20,6 +21,7 @@ enum AnalyticsSection: String, CaseIterable, Hashable, Sendable {
         case .rhythm: "Ритм дня"
         case .feedings: "Кормления"
         case .sleep: "Сон"
+        case .awake: "Бодрствование"
         case .diapers: "Подгузники"
         case .crying: "Плач"
         case .weight: "Вес"
@@ -32,7 +34,7 @@ enum AnalyticsSection: String, CaseIterable, Hashable, Sendable {
     /** У ритма всегда последняя неделя, у веса и роста — всё время; остальные зависят от периода. */
     var usesPeriod: Bool {
         switch self {
-        case .feedings, .sleep, .diapers, .crying, .medicines, .tags: true
+        case .feedings, .sleep, .awake, .diapers, .crying, .medicines, .tags: true
         case .rhythm, .weight, .height: false
         }
     }
@@ -44,6 +46,7 @@ extension Metric {
         switch self {
         case .feedings, .bottles: .feedings
         case .sleep: .sleep
+        case .awake: .awake
         case .diapers: .diapers
         case .crying: .crying
         }

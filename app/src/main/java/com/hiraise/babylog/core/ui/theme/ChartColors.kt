@@ -37,6 +37,8 @@ class ChartColors(
     val sleep: Color,
     /** Дневной сон (ADR-0036): светлее [sleep], лежит над ним в столбике «Сна». */
     val daySleep: Color,
+    /** Бодрствование — янтарный, на своём графике не соседствует с другими рядами. */
+    val awake: Color,
     /** Кормление грудью и бутылочкой. В светлой теме совпадает с `primary`. */
     val feeding: Color,
     val diaperWet: Color,
@@ -56,6 +58,7 @@ class ChartColors(
 internal val LightChartColors = ChartColors(
     sleep = Color(0xFF6250D6),
     daySleep = Color(0xFF8D8BCF),
+    awake = Color(0xFFA46A00),
     feeding = Color(0xFF348333),
     diaperWet = Color(0xFF2A78D6),
     diaperMixed = Color(0xFFD55181),
@@ -75,6 +78,7 @@ internal val LightChartColors = ChartColors(
 internal val ClassicDarkChartColors = ChartColors(
     sleep = Color(0xFF9085E9),
     daySleep = Color(0xFFC6C3FD),
+    awake = Color(0xFFE3A13B),
     feeding = Color(0xFF3F9E3E),
     diaperWet = Color(0xFF3987E5),
     diaperMixed = Color(0xFFD55181),
@@ -97,6 +101,7 @@ internal val ClassicDarkChartColors = ChartColors(
 internal val CalmDarkChartColors = ChartColors(
     sleep = Color(0xFF8387EA),
     daySleep = Color(0xFFC0C6FC),
+    awake = Color(0xFFD9A441),
     feeding = Color(0xFF5FA350),
     diaperWet = Color(0xFF3D99DF),
     diaperMixed = Color(0xFFC0558D),
